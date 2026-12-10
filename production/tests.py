@@ -1,3 +1,4 @@
+import secrets
 from datetime import date, time, timedelta
 
 from django.contrib.auth.models import Group, User
@@ -23,7 +24,7 @@ class BaseData(TestCase):
         cls.line.vehicle_models.add(cls.vm)
 
     def make_user(self, role):
-        user = User.objects.create_user(f"u_{role.replace(' ', '')}", password="pw")
+        user = User.objects.create_user(f"u_{role.replace(' ', '')}")
         user.profile.role = role
         user.profile.save()
         return user
@@ -118,9 +119,11 @@ class ViewAccessTests(BaseData):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 
     def test_signup_creates_operator(self):
+        # Generated at runtime so no credential-like literal lives in the repo.
+        new_password = secrets.token_urlsafe(16)
         resp = self.client.post(reverse("accounts:signup"), {
             "username": "newbie", "first_name": "N", "last_name": "B", "email": "n@example.com",
-            "password1": "Str0ng-pass-123", "password2": "Str0ng-pass-123",
+            "password1": new_password, "password2": new_password,
         })
         self.assertRedirects(resp, reverse("dashboard"))
         self.assertEqual(User.objects.get(username="newbie").profile.role, Profile.Role.OPERATOR)
