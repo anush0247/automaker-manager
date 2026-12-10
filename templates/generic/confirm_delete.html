@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ object }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card border-danger shadow-sm"><div class="card-body">
+    <h4 class="card-title">Delete {{ view.model.verbose_name }}?</h4>
+    <p>You are about to permanently delete <strong>{{ object }}</strong>. Related records may also be removed.</p>
+    <form method="post">{% csrf_token %}
+      <button class="btn btn-danger" type="submit">Yes, delete</button>
+      <a class="btn btn-link" href="javascript:history.back()">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

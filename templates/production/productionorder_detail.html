@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ object.order_number }}{% endblock %}
+{% block content %}
+{% with o=object %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h3 class="mb-0">{{ o.order_number }} <span class="badge badge-{{ o.status|badge_class }} align-middle">{{ o.get_status_display }}</span></h3>
+    <div class="text-muted">{{ o.vehicle_model }} on <a href="{{ o.line.get_absolute_url }}">{{ o.line }}</a> ({{ o.line.shop.plant.code }})</div></div>
+  <div>
+    {% if perms.production.add_productionlog %}<a class="btn btn-primary btn-sm" href="{% url 'production:log-create' %}?line={{ o.line_id }}&order={{ o.pk }}">Record output</a>{% endif %}
+    {% if perms.production.change_productionorder %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'production:order-update' o.pk %}">Edit</a>{% endif %}
+    {% if perms.production.delete_productionorder %}<a class="btn btn-outline-danger btn-sm" href="{% url 'production:order-delete' o.pk %}">Delete</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-4 mb-4"><div class="card shadow-sm"><div class="card-body">
+    <dl class="mb-0">
+      <dt>Progress</dt><dd><div class="progress mb-1"><div class="progress-bar" style="width: {{ o.progress_percent }}%">{{ o.progress_percent }}%</div></div>{{ o.quantity_completed }} of {{ o.quantity_planned }} units</dd>
+      <dt>Priority</dt><dd>{{ o.get_priority_display }}</dd>
+      <dt>Planned window</dt><dd>{{ o.planned_start }} → {{ o.planned_end }}{% if o.is_overdue %} <span class="badge badge-danger">overdue</span>{% endif %}</dd>
+      <dt>Created</dt><dd>{{ o.created_at|date:"d M Y H:i" }} by {{ o.created_by|default:"—" }}</dd>
+      {% if o.notes %}<dt>Notes</dt><dd>{{ o.notes|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </div></div></div>
+  <div class="col-lg-8 mb-4"><div class="card shadow-sm">
+    <div class="card-header"><strong>Output logged against this order</strong></div>
+    <table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Shift</th><th class="text-right">Produced</th><th class="text-right">Scrap</th><th class="text-right">Rework</th><th>Recorded by</th></tr></thead>
+      <tbody>{% for log in logs %}
+        <tr><td>{{ log.date }}</td><td>{{ log.shift.name }}</td><td class="text-right">{{ log.units_produced }}</td><td class="text-right">{{ log.units_scrapped }}</td><td class="text-right">{{ log.units_reworked }}</td><td>{{ log.recorded_by|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="text-muted">Nothing logged yet.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+</div>
+{% endwith %}
+{% endblock %}

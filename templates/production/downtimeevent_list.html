@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Downtime{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Downtime events</h3>
+  {% if perms.production.add_downtimeevent %}<a class="btn btn-danger btn-sm" href="{% url 'production:downtime-create' %}">+ Report downtime</a>{% endif %}
+</div>
+{% include "includes/filter_form.html" %}
+<div class="card shadow-sm"><table class="table table-sm table-hover mb-0">
+  <thead class="thead-light"><tr><th>Started</th><th>Plant</th><th>Line</th><th>Station</th><th>Reason</th><th>Description</th><th class="text-right">Duration</th><th>Reported by</th><th></th></tr></thead>
+  <tbody>{% for e in object_list %}
+    <tr class="{% if e.is_open %}table-danger{% endif %}">
+      <td>{{ e.started_at|date:"d M Y H:i" }}</td><td>{{ e.line.shop.plant.code }}</td><td><a href="{{ e.line.get_absolute_url }}">{{ e.line.code }}</a></td>
+      <td>{{ e.station.name|default:"—" }}</td><td>{{ e.get_reason_display }}</td><td class="small">{{ e.description|truncatechars:60 }}</td>
+      <td class="text-right">{{ e.duration_minutes }} min</td><td>{{ e.reported_by|default:"—" }}</td>
+      <td class="text-right small text-nowrap">
+        {% if e.is_open and perms.production.change_downtimeevent %}
+          <form method="post" action="{% url 'production:downtime-close' e.pk %}" class="d-inline">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-sm btn-outline-success py-0">Resolve</button></form>{% endif %}
+        {% if perms.production.change_downtimeevent %}<a href="{% url 'production:downtime-update' e.pk %}">edit</a>{% endif %}
+        {% if perms.production.delete_downtimeevent %}· <a class="text-danger" href="{% url 'production:downtime-delete' e.pk %}">×</a>{% endif %}
+      </td></tr>
+  {% empty %}<tr><td colspan="9" class="text-muted">No downtime events.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

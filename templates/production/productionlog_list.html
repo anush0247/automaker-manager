@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui humanize %}
+{% block title %}Shift output{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Shift output</h3>
+  {% if perms.production.add_productionlog %}<a class="btn btn-primary btn-sm" href="{% url 'production:log-create' %}">+ Record shift output</a>{% endif %}
+</div>
+{% include "includes/filter_form.html" %}
+<p class="small text-muted">Totals for current filter: <strong>{{ totals.produced|default:0|intcomma }}</strong> produced ·
+  <strong>{{ totals.scrapped|default:0|intcomma }}</strong> scrapped · <strong>{{ totals.reworked|default:0|intcomma }}</strong> reworked</p>
+<div class="card shadow-sm"><table class="table table-sm table-hover mb-0">
+  <thead class="thead-light"><tr><th>Date</th><th>Plant</th><th>Line</th><th>Shift</th><th>Order</th><th class="text-right">Produced</th><th class="text-right">Scrap</th><th class="text-right">Rework</th><th class="text-right">FPY</th><th class="text-right">Availability</th><th class="text-right">Attainment</th><th></th></tr></thead>
+  <tbody>{% for log in object_list %}
+    <tr><td>{{ log.date }}</td><td>{{ log.line.shop.plant.code }}</td><td><a href="{{ log.line.get_absolute_url }}">{{ log.line.code }}</a></td><td>{{ log.shift.name }}</td>
+      <td>{% if log.order %}<a href="{{ log.order.get_absolute_url }}">{{ log.order.order_number }}</a>{% else %}—{% endif %}</td>
+      <td class="text-right">{{ log.units_produced }}</td><td class="text-right">{{ log.units_scrapped }}</td><td class="text-right">{{ log.units_reworked }}</td>
+      <td class="text-right {{ log.first_pass_yield|pct_class:'95,90' }}">{{ log.first_pass_yield|default:"—" }}%</td>
+      <td class="text-right {{ log.availability|pct_class:'90,80' }}">{{ log.availability|default:"—" }}%</td>
+      <td class="text-right {{ log.attainment|pct_class }}">{{ log.attainment|default:"—" }}%</td>
+      <td class="text-right small">{% if perms.production.change_productionlog %}<a href="{% url 'production:log-update' log.pk %}">edit</a>{% endif %}
+        {% if perms.production.delete_productionlog %}· <a class="text-danger" href="{% url 'production:log-delete' log.pk %}">×</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="12" class="text-muted">No output recorded.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

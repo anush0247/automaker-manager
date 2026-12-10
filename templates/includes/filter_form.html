@@ -1,0 +1,12 @@
+{% load crispy_forms_tags %}
+<div class="card filter-card shadow-sm mb-3"><div class="card-body py-2">
+  <form method="get" class="form-row align-items-end">
+    {% for field in filter.form %}
+      <div class="col-6 col-md">{{ field|as_crispy_field }}</div>
+    {% endfor %}
+    <div class="col-auto mb-2">
+      <button class="btn btn-sm btn-primary">Filter</button>
+      <a class="btn btn-sm btn-link" href="{{ request.path }}">Reset</a>
+    </div>
+  </form>
+</div></div>

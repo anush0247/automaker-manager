@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Production orders{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Production orders</h3>
+  {% if perms.production.add_productionorder %}<a class="btn btn-primary btn-sm" href="{% url 'production:order-create' %}">+ New order</a>{% endif %}
+</div>
+{% include "includes/filter_form.html" %}
+<div class="card shadow-sm"><table class="table table-hover mb-0">
+  <thead class="thead-light"><tr><th>Order #</th><th>Vehicle</th><th>Line</th><th>Priority</th><th>Status</th><th>Window</th><th style="width:18%">Progress</th></tr></thead>
+  <tbody>{% for o in object_list %}
+    <tr class="{% if o.is_overdue %}table-warning{% endif %}">
+      <td><a href="{{ o.get_absolute_url }}"><strong>{{ o.order_number }}</strong></a></td>
+      <td>{{ o.vehicle_model.name }} <small class="text-muted">{{ o.vehicle_model.model_year }}</small></td>
+      <td>{{ o.line.code }} <small class="text-muted">{{ o.line.shop.plant.code }}</small></td>
+      <td>{{ o.get_priority_display }}</td>
+      <td><span class="badge badge-{{ o.status|badge_class }}">{{ o.get_status_display }}</span></td>
+      <td class="small">{{ o.planned_start|date:"d M" }} → {{ o.planned_end|date:"d M" }}{% if o.is_overdue %} <span class="text-danger">overdue</span>{% endif %}</td>
+      <td><div class="progress" style="height: 14px"><div class="progress-bar" style="width: {{ o.progress_percent }}%"></div></div>
+        <small class="text-muted">{{ o.quantity_completed }} / {{ o.quantity_planned }}</small></td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">No orders match.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

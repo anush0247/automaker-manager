@@ -1,0 +1,62 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Automaker Manager{% endblock %} · Automaker Manager</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <a class="navbar-brand" href="{% url 'dashboard' %}">Automaker<span class="accent">Manager</span></a>
+  <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#nav"><span class="navbar-toggler-icon"></span></button>
+  <div class="collapse navbar-collapse" id="nav">
+    {% if user.is_authenticated %}
+    <ul class="navbar-nav mr-auto">
+      <li class="nav-item"><a class="nav-link" href="{% url 'dashboard' %}">Dashboard</a></li>
+      {% if perms.plants.view_plant %}<li class="nav-item"><a class="nav-link" href="{% url 'plants:plant-list' %}">Plants</a></li>{% endif %}
+      {% if perms.production.view_productionline %}<li class="nav-item"><a class="nav-link" href="{% url 'production:line-list' %}">Lines</a></li>{% endif %}
+      {% if perms.production.view_productionorder %}<li class="nav-item"><a class="nav-link" href="{% url 'production:order-list' %}">Orders</a></li>{% endif %}
+      {% if perms.production.view_productionlog %}<li class="nav-item"><a class="nav-link" href="{% url 'production:log-list' %}">Shift Output</a></li>{% endif %}
+      {% if perms.production.view_downtimeevent %}<li class="nav-item"><a class="nav-link" href="{% url 'production:downtime-list' %}">Downtime</a></li>{% endif %}
+      {% if perms.production.view_vehiclemodel %}<li class="nav-item"><a class="nav-link" href="{% url 'production:vehiclemodel-list' %}">Vehicle Models</a></li>{% endif %}
+      {% if perms.auth.view_user %}<li class="nav-item"><a class="nav-link" href="{% url 'accounts:user-list' %}">People</a></li>{% endif %}
+    </ul>
+    <ul class="navbar-nav">
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">
+          {{ user.get_full_name|default:user.username }}
+          {% if user.profile %}<small class="text-muted">({{ user.profile.role }})</small>{% endif %}
+        </a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="{% url 'accounts:profile' %}">My profile</a>
+          <a class="dropdown-item" href="{% url 'password_change' %}">Change password</a>
+          {% if user.is_staff %}<a class="dropdown-item" href="{% url 'admin:index' %}">Admin</a>{% endif %}
+          <div class="dropdown-divider"></div>
+          <a class="dropdown-item" href="{% url 'logout' %}">Log out</a>
+        </div>
+      </li>
+    </ul>
+    {% else %}
+    <ul class="navbar-nav ml-auto">
+      <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Log in</a></li>
+      {% if ALLOW_SIGNUP %}<li class="nav-item"><a class="nav-link" href="{% url 'accounts:signup' %}">Sign up</a></li>{% endif %}
+    </ul>
+    {% endif %}
+  </div>
+</nav>
+
+<main class="container-fluid px-4">
+  {% for message in messages %}
+    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show">
+      {{ message }}<button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

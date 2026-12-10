@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ shop }}{% endblock %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ shop.plant.get_absolute_url }}">{{ shop.plant }}</a> /</nav>
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div><h3 class="mb-0">{{ shop.name }}</h3>
+    <div class="text-muted">{{ shop.get_shop_type_display }} · supervisor {{ shop.supervisor.get_full_name|default:shop.supervisor|default:"unassigned" }}</div></div>
+  <div>
+    {% if perms.production.add_productionline %}<a class="btn btn-primary btn-sm" href="{% url 'production:line-create' %}?shop={{ shop.pk }}">+ Add line</a>{% endif %}
+    {% if perms.plants.change_shop %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'plants:shop-update' shop.pk %}">Edit</a>{% endif %}
+    {% if perms.plants.delete_shop %}<a class="btn btn-outline-danger btn-sm" href="{% url 'plants:shop-delete' shop.pk %}">Delete</a>{% endif %}
+  </div>
+</div>
+<div class="card shadow-sm"><table class="table mb-0">
+  <thead class="thead-light"><tr><th>Code</th><th>Name</th><th>Status</th><th class="text-right">Target / hr</th><th>Vehicle models</th></tr></thead>
+  <tbody>{% for line in shop.lines.all %}
+    <tr><td><a href="{{ line.get_absolute_url }}">{{ line.code }}</a></td><td>{{ line.name }}</td>
+      <td><span class="badge badge-{{ line.status|badge_class }}">{{ line.get_status_display }}</span></td>
+      <td class="text-right">{{ line.target_rate_per_hour }}</td><td class="small">{{ line.vehicle_models.all|join:", " }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No lines in this shop.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

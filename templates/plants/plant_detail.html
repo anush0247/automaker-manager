@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load humanize ui %}
+{% block title %}{{ plant.code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h3 class="mb-0">{{ plant.name }} <small class="text-muted">{{ plant.code }}</small></h3>
+    <div class="text-muted">{{ plant.city }}, {{ plant.country }} · capacity {{ plant.daily_capacity|intcomma }} vehicles/day · manager {{ plant.manager.get_full_name|default:plant.manager|default:"unassigned" }}</div>
+  </div>
+  <div>
+    {% if perms.plants.change_plant %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'plants:plant-update' plant.pk %}">Edit</a>{% endif %}
+    {% if perms.plants.delete_plant %}<a class="btn btn-outline-danger btn-sm" href="{% url 'plants:plant-delete' plant.pk %}">Delete</a>{% endif %}
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-7 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between"><strong>Shops</strong>
+        {% if perms.plants.add_shop %}<a class="small" href="{% url 'plants:shop-create' %}?plant={{ plant.pk }}">+ Add shop</a>{% endif %}</div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Name</th><th>Type</th><th>Supervisor</th><th class="text-right">Lines</th></tr></thead>
+        <tbody>{% for shop in shops %}
+          <tr><td><a href="{{ shop.get_absolute_url }}">{{ shop.name }}</a></td><td>{{ shop.get_shop_type_display }}</td>
+            <td>{{ shop.supervisor.get_full_name|default:shop.supervisor|default:"—" }}</td><td class="text-right">{{ shop.line_count }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No shops.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="card shadow-sm mt-4">
+      <div class="card-header"><strong>Production lines</strong></div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Code</th><th>Name</th><th>Shop</th><th>Status</th><th class="text-right">Target/hr</th></tr></thead>
+        <tbody>{% for line in lines %}
+          <tr><td><a href="{{ line.get_absolute_url }}">{{ line.code }}</a></td><td>{{ line.name }}</td><td>{{ line.shop.name }}</td>
+            <td><span class="badge badge-{{ line.status|badge_class }}">{{ line.get_status_display }}</span></td><td class="text-right">{{ line.target_rate_per_hour }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">No lines.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-5 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between"><strong>Shifts</strong>
+        {% if perms.plants.add_shift %}<a class="small" href="{% url 'plants:shift-create' %}?plant={{ plant.pk }}">+ Add shift</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for shift in shifts %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span><strong>{{ shift.name }}</strong> {{ shift.start_time|time:"H:i" }}–{{ shift.end_time|time:"H:i" }}</span>
+          <span class="small">
+            {% if perms.plants.change_shift %}<a href="{% url 'plants:shift-update' shift.pk %}">edit</a>{% endif %}
+            {% if perms.plants.delete_shift %}· <a class="text-danger" href="{% url 'plants:shift-delete' shift.pk %}">delete</a>{% endif %}
+          </span>
+        </li>
+      {% empty %}<li class="list-group-item text-muted">No shifts defined.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

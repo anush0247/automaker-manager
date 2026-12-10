@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load humanize ui %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Operations dashboard <small class="text-muted">{{ today|date:"D, d M Y" }}</small></h3>
+  <div>
+    {% if perms.production.add_productionlog %}<a class="btn btn-primary btn-sm" href="{% url 'production:log-create' %}">Record shift output</a>{% endif %}
+    {% if perms.production.add_downtimeevent %}<a class="btn btn-danger btn-sm" href="{% url 'production:downtime-create' %}">Report downtime</a>{% endif %}
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-6 col-lg-2 mb-3"><div class="card card-stat shadow-sm"><div class="card-body"><div class="label">Active plants</div><div class="value">{{ plant_count }}</div></div></div></div>
+  <div class="col-6 col-lg-2 mb-3"><div class="card card-stat shadow-sm"><div class="card-body"><div class="label">Lines</div><div class="value">{{ line_count }}</div></div></div></div>
+  <div class="col-6 col-lg-2 mb-3"><div class="card card-stat shadow-sm"><div class="card-body"><div class="label">Units today</div><div class="value">{{ units_today|intcomma }}</div></div></div></div>
+  <div class="col-6 col-lg-2 mb-3"><div class="card card-stat shadow-sm"><div class="card-body"><div class="label">Scrap today</div><div class="value {% if scrap_today %}text-danger{% endif %}">{{ scrap_today|intcomma }}</div></div></div></div>
+  <div class="col-6 col-lg-2 mb-3"><div class="card card-stat shadow-sm"><div class="card-body"><div class="label">Active orders</div><div class="value">{{ active_orders }}</div></div></div></div>
+  <div class="col-6 col-lg-2 mb-3"><div class="card card-stat shadow-sm"><div class="card-body"><div class="label">Open downtime</div><div class="value {% if open_downtime %}text-danger{% endif %}">{{ open_downtime|length }}</div></div></div></div>
+</div>
+
+<div class="row">
+  <div class="col-lg-8 mb-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header"><strong>Plants today</strong></div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Plant</th><th class="text-right">Lines running</th><th class="text-right">Units today</th><th class="text-right">Daily capacity</th></tr></thead>
+        <tbody>{% for p in plants %}
+          <tr><td><a href="{{ p.get_absolute_url }}">{{ p }}</a></td>
+            <td class="text-right">{{ p.running }} / {{ p.total_lines }}</td>
+            <td class="text-right">{{ p.units_today|default:0|intcomma }}</td>
+            <td class="text-right">{{ p.daily_capacity|intcomma }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-muted">No active plants.</td></tr>{% endfor %}</tbody>
+      </table>
+      <div class="card-body border-top">
+        <div class="small text-muted mb-2">Line status</div>
+        {% for label, count, value in status_counts %}
+          <a href="{% url 'production:line-list' %}?status={{ value }}" class="badge badge-{{ value|badge_class }} p-2 mr-1">{{ label }}: {{ count }}</a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4 mb-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header"><strong>Output, last 7 days</strong></div>
+      <div class="card-body">
+        {% if weekly_output %}
+        <div class="bar-chart">
+          {% for d in weekly_output %}
+            <div class="bar-wrap" title="{{ d.date|date:'D d M' }}: {{ d.produced }} produced, {{ d.good }} good">
+              <div class="small">{{ d.produced }}</div>
+              <div class="bar" style="height: {% widthratio d.produced weekly_max 100 %}%"></div>
+              <div class="bar-label">{{ d.date|date:"D" }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        {% else %}<p class="text-muted mb-0">No output recorded this week.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm border-danger h-100">
+      <div class="card-header"><strong>Open downtime</strong></div>
+      <ul class="list-group list-group-flush">{% for e in open_downtime %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div><a href="{{ e.line.get_absolute_url }}"><strong>{{ e.line.code }}</strong></a>{% if e.station %} · {{ e.station.name }}{% endif %}
+            <div class="small text-muted">{{ e.get_reason_display }} · {{ e.duration_minutes }} min so far</div></div>
+          {% if perms.production.change_downtimeevent %}
+          <form method="post" action="{% url 'production:downtime-close' e.pk %}">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-sm btn-outline-success">Mark resolved</button></form>{% endif %}
+        </li>
+      {% empty %}<li class="list-group-item text-muted">All lines clear.</li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div class="col-lg-6 mb-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header"><strong>Overdue orders</strong></div>
+      <table class="table table-sm mb-0"><tbody>{% for o in overdue_orders %}
+        <tr><td><a href="{{ o.get_absolute_url }}">{{ o.order_number }}</a></td><td>{{ o.vehicle_model.name }}</td><td>{{ o.line.code }}</td>
+          <td class="text-danger small">due {{ o.planned_end|naturalday }}</td><td class="text-right">{{ o.progress_percent }}%</td></tr>
+      {% empty %}<tr><td class="text-muted">Nothing overdue.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}
